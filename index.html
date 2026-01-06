@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>拾取嗎哪 95 | Pick Up Manna 95</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SQLite Support (sql.js) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    <!-- Google Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=VT323&display=swap');
+        
+        :root {
+            /* Win95 調色盤 */
+            --w95-teal: #008080;
+            --w95-gray: #C0C0C0;
+            --w95-gray-light: #DFDFDF;
+            --w95-gray-dark: #808080;
+            --w95-black: #000000;
+            --w95-white: #FFFFFF;
+            --w95-blue: #000080;
+            --w95-blue-light: #1084d0;
+            
+            /* 邊框樣式 */
+            --border-outset: 2px solid;
+            --border-inset: 2px solid;
+        }
+
+        body { 
+            font-family: 'VT323', 'Noto Sans TC', sans-serif;
+            background-color: var(--w95-teal); /* 經典桌面綠 */
+            color: var(--w95-black);
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .pixel-font { font-family: 'VT323', monospace; }
+        
+        /* Win95 視窗容器 */
+        .win95-window {
+            background: var(--w95-gray);
+            box-shadow: inset 1px 1px #dfdfdf, inset -1px -1px #000, 1px 1px #fff, -1px -1px #808080;
+            padding: 2px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 藍色標題列 */
+        .title-bar {
+            background: linear-gradient(90deg, var(--w95-blue) 0%, var(--w95-blue-light) 100%);
+            padding: 3px 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        
+        .title-bar-controls button {
+            width: 16px;
+            height: 14px;
+            background: var(--w95-gray);
+            border: 1px solid;
+            border-color: #fff #000 #000 #fff;
+            box-shadow: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: black;
+            font-weight: bold;
+            line-height: 1;
+            padding-bottom: 2px;
+        }
+        .title-bar-controls button:active {
+            border-color: #000 #fff #fff #000;
+            padding-top: 1px;
+            padding-left: 1px;
+        }
+
+        /* 經典 3D 按鈕 */
+        .win95-btn {
+            background-color: var(--w95-gray);
+            color: var(--w95-black);
+            border: 2px solid;
+            border-color: #fff #000 #000 #fff;
+            padding: 6px 12px;
+            font-family: 'VT323', 'Noto Sans TC', monospace;
+            font-size: 1.1rem;
+            position: relative;
+            cursor: pointer;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .win95-btn:active, .win95-btn.active {
+            border-color: #000 #fff #fff #000;
+            transform: translate(1px, 1px);
+            background: repeating-conic-gradient(#c0c0c0 0% 25%, #dfdfdf 0% 50%) 
+               50% / 2px 2px; /* 模擬點擊時的抖動紋理 */
+        }
+        
+        /* 桌面捷徑圖示 */
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px;
+            border: 1px dotted transparent;
+            width: 80px;
+        }
+        .desktop-icon:hover {
+            border-color: white;
+            background-color: rgba(0,0,128, 0.1);
+        }
+        .desktop-icon:active {
+            background-color: rgba(0,0,128, 0.3);
+        }
+        .desktop-icon-img {
+            width: 32px;
+            height: 32px;
+            image-rendering: pixelated;
+        }
+        .desktop-icon-text {
+            color: white;
+            font-family: 'VT323', monospace;
+            font-size: 14px;
+            text-align: center;
+            background: rgba(0,128,128, 0);
+            padding: 0 2px;
+        }
+        .desktop-icon:active .desktop-icon-text {
+            background: var(--w95-blue);
+        }
+
+        /* 群組框 (Group Box) */
+        .win95-group {
+            border: 2px solid;
+            border-color: #808080 #fff #fff #808080;
+            padding: 12px;
+            position: relative;
+            margin-top: 10px;
+            background: var(--w95-gray);
+        }
+        .win95-group-label {
+            position: absolute;
+            top: -10px;
+            left: 8px;
+            background: var(--w95-gray);
+            padding: 0 4px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        /* 凹陷輸入框 */
+        .win95-input {
+            background: white;
+            border: 2px solid;
+            border-color: #808080 #fff #fff #808080;
+            padding: 4px 6px;
+            font-family: 'VT323', 'Noto Sans TC', monospace;
+            font-size: 1.1rem;
+            color: black;
+            outline: none;
+            width: 100%;
+        }
+        .win95-input:focus {
+            background: white;
+        }
+
+        /* 捲軸樣式 */
+        ::-webkit-scrollbar { width: 16px; height: 16px; }
+        ::-webkit-scrollbar-track { background: #dfdfdf; }
+        ::-webkit-scrollbar-thumb { 
+            background: #c0c0c0; 
+            border: 2px solid;
+            border-color: #fff #000 #000 #fff;
+        }
+        ::-webkit-scrollbar-button {
+            background: #c0c0c0; 
+            border: 2px solid;
+            border-color: #fff #000 #000 #fff;
+            height: 16px; width: 16px;
+        }
+
+        /* 經文選單列表 */
+        .win95-list-item {
+            padding: 4px 8px;
+            cursor: pointer;
+            border: 1px dotted transparent;
+        }
+        .win95-list-item:hover {
+            background-color: var(--w95-blue);
+            color: white;
+        }
+        .win95-list-item.selected {
+            background-color: var(--w95-blue);
+            color: white;
+            border: 1px dotted #fff;
+        }
+
+        /* 月曆 */
+        .calendar-cell {
+            background: var(--w95-gray);
+            border: 1px solid #808080;
+            text-align: center;
+            padding: 4px;
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        .calendar-cell:active { border-color: #000 #fff #fff #000; }
+        .calendar-cell.has-entry { font-weight: bold; color: var(--w95-blue); text-decoration: underline; }
+        .calendar-cell.selected { background: var(--w95-blue); color: white; border: 2px solid; border-color: #808080 #fff #fff #808080; }
+        .calendar-cell.today { border: 2px solid var(--w95-black); }
+
+        /* 分頁標籤 */
+        .win95-tab {
+            border: 2px solid;
+            border-color: #fff #000 #000 #fff;
+            border-bottom: none;
+            background: var(--w95-gray);
+            padding: 6px 12px;
+            margin-right: 2px;
+            border-radius: 4px 4px 0 0;
+            position: relative;
+            top: 2px;
+            cursor: pointer;
+            font-family: 'VT323', monospace;
+            font-size: 1.1rem;
+        }
+        .win95-tab.active {
+            top: 0px;
+            padding-bottom: 8px;
+            z-index: 10;
+            border-color: #fff #808080 #808080 #fff; /* 稍微亮一點 */
+        }
+        .win95-tab-container {
+            border-bottom: 2px solid white; /* Tab 底部連接線 */
+            padding-left: 4px;
+        }
+        .win95-tab-content {
+            border: 2px solid;
+            border-color: #fff #000 #000 #fff;
+            background: var(--w95-gray);
+            padding: 10px;
+            height: 100%;
+        }
+
+        /* 其他工具 */
+        .fade-in { animation: fadeIn 0.3s steps(10) forwards; } /* 減少動畫平滑度 */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 狀態列 */
+        .status-bar {
+            margin-top: auto;
+            border: 2px solid;
+            border-color: #808080 #fff #fff #808080;
+            padding: 2px 6px;
+            font-size: 14px;
+            color: #333;
+            background: var(--w95-gray);
+            display: flex;
+            gap: 10px;
+            font-family: 'VT323', monospace;
+        }
+        .status-panel {
+            border: 1px solid;
+            border-color: #808080 #fff #fff #808080;
+            padding: 0 4px;
+        }
+
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-sm selection:bg-[#000080] selection:text-white">
+
+    <!-- 主應用程式視窗 (置中) -->
+    <div class="w-full h-full max-w-5xl mx-auto flex flex-col p-1 sm:p-4">
+        
+        <div class="win95-window flex-1 overflow-hidden shadow-2xl">
+            <!-- 標題列 -->
+            <div class="title-bar shrink-0">
+                <div class="flex items-center gap-2">
+                    <img src="https://win98icons.alexmeub.com/icons/png/world-0.png" class="w-4 h-4" alt="icon">
+                    <span id="app-title">拾取嗎哪.exe</span>
+                </div>
+                <div class="title-bar-controls flex gap-1">
+                    <button aria-label="最小化">_</button>
+                    <button aria-label="最大化">□</button>
+                    <button aria-label="關閉" onclick="alert('系統錯誤：你無法離開神的同在。')">×</button>
+                </div>
+            </div>
+
+            <!-- 選單列 (裝飾用) -->
+            <div class="flex gap-4 px-2 py-1 border-b border-gray-400 text-sm select-none bg-[#C0C0C0] shrink-0">
+                <span class="cursor-pointer"><span class="underline">F</span>檔案</span>
+                <span class="cursor-pointer"><span class="underline">E</span>編輯</span>
+                <span class="cursor-pointer"><span class="underline">V</span>檢視</span>
+                <span class="cursor-pointer"><span class="underline">H</span>說明</span>
+            </div>
+
+            <!-- 工具列 -->
+            <div class="flex gap-1 p-1 border-b border-white bg-[#C0C0C0] shrink-0 items-center">
+                <button onclick="window.goHome()" class="win95-btn py-1 px-2 text-sm" title="首頁">
+                    <img src="https://win98icons.alexmeub.com/icons/png/computer_explorer-0.png" class="w-5 h-5">
+                </button>
+                <div class="w-[1px] h-6 bg-gray-500 mx-1"></div>
+                <button onclick="window.openExportModal()" class="win95-btn py-1 px-2 text-sm" title="儲存">
+                    <img src="https://win98icons.alexmeub.com/icons/png/floppy_drive_3_5-0.png" class="w-5 h-5">
+                </button>
+                <div class="w-[1px] h-6 bg-gray-500 mx-1"></div>
+                <span class="text-xs ml-auto">日期:</span>
+                <input type="date" id="date-picker" class="win95-input py-0 px-1 text-sm w-32" onchange="window.handleDateChange(this.value)">
+            </div>
+
+            <!-- 客戶區 (可捲動) -->
+            <div id="main-client-area" class="flex-1 overflow-y-auto bg-white border-2 border-[#808080] border-r-white border-b-white p-4 relative">
+                
+                <!-- 1. 首頁視圖 -->
+                <div id="view-home" class="flex flex-col gap-6 fade-in h-full">
+                    
+                    <!-- 頂部區塊: 每日嗎哪視窗 -->
+                    <div class="win95-window p-1">
+                        <div class="title-bar" style="background: linear-gradient(90deg, #800000 0%, #d04040 100%);">
+                            <span>今日嗎哪</span>
+                        </div>
+                        <div class="bg-[#d4d0c8] p-6 text-center border border-t-white border-l-white border-b-gray-600 border-r-gray-600 flex flex-col items-center justify-center min-h-[160px]">
+                            <img src="https://win98icons.alexmeub.com/icons/png/message_file-0.png" class="w-8 h-8 mb-4">
+                            <p class="text-2xl font-bold font-serif mb-4" id="manna-text">系統載入中...</p>
+                            <div class="w-full h-[2px] bg-gray-400 border-b border-white mb-2"></div>
+                            <p class="text-sm font-bold bg-white border border-gray-600 px-2 py-1 self-end inline-block shadow-inner" id="manna-ref"></p>
+                            
+                            <button onclick="window.switchMode('devotion')" class="win95-btn mt-6 flex items-center gap-2 font-bold">
+                                <span>開始靈修.exe</span>
+                                <span class="text-xs">▶</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                         <!-- 月曆群組 -->
+                        <div class="md:col-span-2 win95-group mt-0">
+                            <span class="win95-group-label">追蹤紀錄.dat</span>
+                            <div class="flex justify-between items-center mb-2 px-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="pixel-font text-xl">連續天數:</span>
+                                    <span id="streak-count" class="win95-input w-12 text-center text-red-600 font-bold bg-black">0</span>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button onclick="window.changeCalendarMonth(-1)" class="win95-btn px-2 py-0 text-xs">◄</button>
+                                    <span id="calendar-month-label" class="win95-input w-20 text-center py-0"></span>
+                                    <button onclick="window.changeCalendarMonth(1)" class="win95-btn px-2 py-0 text-xs">►</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold mb-1">
+                                <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                            </div>
+                            <div id="calendar-grid" class="grid grid-cols-7 gap-1 bg-white border border-gray-600 p-1"></div>
+                        </div>
+
+                        <!-- 桌面捷徑 -->
+                        <div class="flex flex-wrap content-start gap-2 p-2 bg-[#008080] border-2 border-inset h-full min-h-[150px]">
+                            <div onclick="window.switchMode('bible')" class="desktop-icon">
+                                <img src="https://win98icons.alexmeub.com/icons/png/chm-0.png" class="desktop-icon-img">
+                                <span class="desktop-icon-text">聖經閱讀.exe</span>
+                            </div>
+                            <div onclick="window.switchMode('journal-prayer')" class="desktop-icon">
+                                <img src="https://win98icons.alexmeub.com/icons/png/outlook_express-0.png" class="desktop-icon-img">
+                                <span class="desktop-icon-text">禱告事項.txt</span>
+                            </div>
+                            <div onclick="window.switchMode('journal-gratitude')" class="desktop-icon">
+                                <img src="https://win98icons.alexmeub.com/icons/png/certificate-0.png" class="desktop-icon-img">
+                                <span class="desktop-icon-text">感恩日記.log</span>
+                            </div>
+                            <div onclick="window.switchMode('journal-mood')" class="desktop-icon">
+                                <img src="https://win98icons.alexmeub.com/icons/png/paint_file-0.png" class="desktop-icon-img">
+                                <span class="desktop-icon-text">心情札記.bmp</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 工作區 (分頁) -->
+                <div id="view-workspace" class="hidden flex flex-col h-full fade-in">
+                    <!-- 分頁標題 -->
+                    <div class="win95-tab-container flex shrink-0 bg-[#C0C0C0] pt-2 px-2">
+                        <div id="tab-reader" class="win95-tab active" onclick="window.switchWorkspaceTab('reader')">
+                            <img src="https://win98icons.alexmeub.com/icons/png/book_open-0.png" class="w-4 h-4 inline mr-1 align-text-bottom">
+                            閱讀
+                        </div>
+                        <div id="tab-journal" class="win95-tab" onclick="window.switchWorkspaceTab('journal')">
+                            <img src="https://win98icons.alexmeub.com/icons/png/notepad-0.png" class="w-4 h-4 inline mr-1 align-text-bottom">
+                            筆記
+                        </div>
+                    </div>
+
+                    <!-- 分頁內容容器 -->
+                    <div class="win95-tab-content flex-1 flex flex-col md:flex-row gap-4 overflow-hidden relative">
+                        
+                        <!-- 閱讀器面板 -->
+                        <div id="section-reader" class="w-full md:w-1/2 flex flex-col h-full border-2 border-[#808080] border-r-white border-b-white p-1 bg-white relative">
+                             <!-- 標頭控制 -->
+                             <div class="flex justify-between items-center bg-[#C0C0C0] p-1 mb-2 border border-gray-400">
+                                <div class="flex items-center gap-1">
+                                    <button id="btn-header-back" onclick="window.goBackToMainBooks()" class="win95-btn px-1 py-0 text-xs hidden">返回</button>
+                                    <span id="header-main-title" class="font-bold px-2">聖經閱讀</span>
+                                </div>
+                                <form onsubmit="event.preventDefault(); window.performSearch();" class="flex items-center">
+                                    <input type="search" id="inline-search" placeholder="搜尋..." class="win95-input py-0 px-1 text-sm w-24">
+                                    <button type="button" onclick="window.performSearch()" class="win95-btn px-1 py-0 ml-1">執行</button>
+                                </form>
+                             </div>
+
+                             <!-- 進度條 / 頁籤 -->
+                             <div id="devotion-tabs" class="hidden flex gap-1 mb-2 overflow-x-auto pb-1"></div>
+
+                             <!-- 內容 -->
+                             <div id="reader-content-wrapper" class="flex-1 overflow-y-auto bg-white px-2 font-serif text-lg leading-relaxed">
+                                <!-- 書卷 -->
+                                <div id="view-bible-books" class="hidden flex-col">
+                                    <div class="flex gap-2 mb-2">
+                                        <button onclick="window.renderMainBooks('old')" class="win95-btn flex-1 text-xs">舊約</button>
+                                        <button onclick="window.renderMainBooks('new')" class="win95-btn flex-1 text-xs">新約</button>
+                                    </div>
+                                    <div id="main-book-list" class="grid grid-cols-2 sm:grid-cols-3 gap-1 pb-4"></div>
+                                </div>
+                                <!-- 章節 -->
+                                <div id="view-bible-chapters" class="hidden flex-col">
+                                    <h3 id="main-chapter-title" class="font-bold text-xl mb-4 underline"></h3>
+                                    <div id="main-chapter-grid" class="grid grid-cols-6 gap-1 pb-4"></div>
+                                </div>
+                                <!-- 經文 -->
+                                <div id="view-bible-text" class="hidden pb-10"></div>
+                             </div>
+
+                             <!-- 底部動作 -->
+                             <div class="mt-auto pt-2 border-t border-gray-300 flex justify-end gap-2 bg-[#F0F0F0] p-1">
+                                <button id="btn-copy-progress" onclick="window.copyDevotionProgress()" class="win95-btn text-xs hidden">複製進度</button>
+                                <button id="btn-copy-verses" onclick="window.copySelectedVerses()" class="win95-btn text-xs hidden">複製經文</button>
+                             </div>
+                        </div>
+
+                        <!-- 筆記面板 -->
+                        <div id="section-journal" class="w-full md:w-1/2 flex flex-col h-full border-2 border-[#808080] border-r-white border-b-white p-1 bg-[#C0C0C0] relative hidden md:flex">
+                             <div class="flex gap-1 mb-2 p-1 bg-white border border-gray-500 overflow-x-auto">
+                                <button class="win95-btn px-2 py-0 text-lg mood-sticker" onclick="window.selectMood(this, '☀️')">☀️</button>
+                                <button class="win95-btn px-2 py-0 text-lg mood-sticker" onclick="window.selectMood(this, '☁️')">☁️</button>
+                                <button class="win95-btn px-2 py-0 text-lg mood-sticker" onclick="window.selectMood(this, '🌧️')">🌧️</button>
+                                <button class="win95-btn px-2 py-0 text-lg mood-sticker" onclick="window.selectMood(this, '🔥')">🔥</button>
+                                <input type="hidden" id="note-mood">
+                             </div>
+
+                             <div class="flex-1 overflow-y-auto pr-1">
+                                <!-- 靈修欄位 -->
+                                <div id="journal-devotion-fields" class="space-y-4">
+                                    <div class="win95-group mt-2">
+                                        <span class="win95-group-label">閱讀進度.log</span>
+                                        <input type="text" id="note-devotion-progress" readonly class="win95-input bg-[#E0E0E0]" value="載入中...">
+                                    </div>
+                                    <div class="win95-group">
+                                        <span class="win95-group-label">雷瑪 (Rhema)</span>
+                                        <textarea id="note-rhema" class="win95-input h-20"></textarea>
+                                    </div>
+                                    <div class="win95-group">
+                                        <span class="win95-group-label">反思</span>
+                                        <textarea id="note-reflection" class="win95-input h-32"></textarea>
+                                    </div>
+                                    <div class="win95-group">
+                                        <span class="win95-group-label">行動</span>
+                                        <textarea id="note-application" class="win95-input h-16"></textarea>
+                                    </div>
+                                    <div class="win95-group">
+                                        <span class="win95-group-label">回應</span>
+                                        <textarea id="note-prayer-devotion" class="win95-input h-20"></textarea>
+                                    </div>
+                                </div>
+                                <!-- 其他筆記欄位... -->
+                                <div id="journal-prayer-fields" class="space-y-4 hidden">
+                                    <div class="flex justify-end mb-2"><button onclick="window.goHome()" class="win95-btn px-2 py-0 text-xs">✖ 關閉</button></div>
+                                    <div class="win95-group mt-0"><span class="win95-group-label">願望</span><textarea id="note-topic" class="win95-input h-20"></textarea></div>
+                                    <div class="win95-group"><span class="win95-group-label">碎碎念</span><textarea id="note-content" class="win95-input h-40"></textarea></div>
+                                </div>
+                                <div id="journal-gratitude-fields" class="space-y-4 hidden">
+                                    <div class="flex justify-end mb-2"><button onclick="window.goHome()" class="win95-btn px-2 py-0 text-xs">✖ 關閉</button></div>
+                                    <div class="win95-group mt-0"><span class="win95-group-label">感恩</span><textarea id="note-thanks" class="win95-input h-24"></textarea></div>
+                                    <div class="win95-group"><span class="win95-group-label">恩典</span><textarea id="note-grace" class="win95-input h-24"></textarea></div>
+                                </div>
+                                <div id="journal-mood-fields" class="space-y-4 hidden">
+                                    <div class="flex justify-end mb-2"><button onclick="window.goHome()" class="win95-btn px-2 py-0 text-xs">✖ 關閉</button></div>
+                                    <div class="win95-group mt-0"><span class="win95-group-label">事件</span><textarea id="note-mood-event" class="win95-input h-20"></textarea></div>
+                                    <div class="win95-group"><span class="win95-group-label">情緒</span><textarea id="note-mood-tags" class="win95-input h-10"></textarea></div>
+                                    <div class="win95-group"><span class="win95-group-label">我相信了什麼謊言</span><textarea id="note-mood-lie" class="win95-input h-16"></textarea></div>
+                                    <div class="win95-group"><span class="win95-group-label">神怎麼看這件事</span><textarea id="note-mood-god-view" class="win95-input h-20"></textarea></div>
+                                    <div class="win95-group"><span class="win95-group-label">禱告回應</span><textarea id="note-mood-prayer" class="win95-input h-20"></textarea></div>
+                                </div>
+                             </div>
+
+                             <div class="mt-4">
+                                <button onclick="window.backupData()" class="win95-btn w-full">
+                                    <img src="https://win98icons.alexmeub.com/icons/png/floppy_drive_5_25-0.png" class="w-5 h-5 mr-2">
+                                    儲存到磁碟
+                                </button>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 狀態列 -->
+            <div class="status-bar shrink-0">
+                <div class="status-panel flex-1">就緒</div>
+                <div class="status-panel w-24">數字鍵</div>
+                <div class="status-panel w-24" id="clock-display">12:00 PM</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 匯出視窗 -->
+    <div id="export-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm hidden" onclick="if(event.target===this)window.closeExportModal()">
+        <div class="win95-window w-full max-w-xs shadow-xl" onclick="event.stopPropagation()">
+            <div class="title-bar" style="background: var(--w95-blue);">
+                <span>系統</span>
+                <button onclick="window.closeExportModal()">×</button>
+            </div>
+            <div class="p-4 flex flex-col gap-4 items-center">
+                <img src="https://win98icons.alexmeub.com/icons/png/computer_explorer-2.png" class="w-12 h-12">
+                <p class="font-bold text-center">資料管理</p>
+                <button onclick="window.backupData()" class="win95-btn w-full">另存新檔...</button>
+                <button onclick="document.getElementById('restore-input').click()" class="win95-btn w-full">開啟舊檔...</button>
+                <input type="file" id="restore-input" class="hidden" accept=".json" onchange="window.restoreData(this)">
+                <button onclick="window.closeExportModal()" class="win95-btn w-full mt-2">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 設定 ---
+        const REMOTE_DB_URL = "https://raw.githubusercontent.com/annelin0321/bible-zh/main/bible_complete.db";
+        let sqlDb = null, sqlDbLoaded = false, SQL = null, els = {};
+        let dbTable = "verses";
+        let dbCols = { book: "book", chapter: "chapter", verse: "verse", text: "text" };
+        let currentMode = 'home';
+        let calendarDate = new Date();
+
+        const mannaVerses = [
+            { t: "「敬畏耶和華是智慧的開端。」", r: "— 箴言 9:10" },
+            { t: "「耶和華是我的牧者，我必不致缺乏。」", r: "— 詩篇 23:1" },
+            { t: "「喜樂的心乃是良藥；憂傷的靈使骨枯乾。」", r: "— 箴言 17:22" },
+            { t: "「我靠著那加給我力量的，凡事都能做。」", r: "— 腓立比書 4:13" },
+            { t: "「凡勞苦擔重擔的人可以到我這裡來，我就使你們得安息。」", r: "— 馬太福音 11:28" }
+        ];
+
+        const bibleBooks = {
+            old: [{n:"創世記",abbr:"創",c:50},{n:"出埃及記",abbr:"出",c:40},{n:"利未記",abbr:"利",c:27},{n:"民數記",abbr:"民",c:36},{n:"申命記",abbr:"申",c:34},{n:"約書亞記",abbr:"書",c:24},{n:"士師記",abbr:"士",c:21},{n:"路得記",abbr:"得",c:4},{n:"撒母耳記上",abbr:"撒上",c:31},{n:"撒母耳記下",abbr:"撒下",c:24},{n:"列王紀上",abbr:"王上",c:22},{n:"列王紀下",abbr:"王下",c:25},{n:"歷代志上",abbr:"代上",c:29},{n:"歷代志下",abbr:"代下",c:36},{n:"以斯拉記",abbr:"拉",c:10},{n:"尼希米記",abbr:"尼",c:13},{n:"以斯帖記",abbr:"斯",c:10},{n:"約伯記",abbr:"伯",c:42},{n:"詩篇",abbr:"詩",c:150},{n:"箴言",abbr:"箴",c:31},{n:"傳道書",abbr:"傳",c:12},{n:"雅歌",abbr:"歌",c:8},{n:"以賽亞書",abbr:"賽",c:66},{n:"耶利米書",abbr:"耶",c:52},{n:"耶利米哀歌",abbr:"哀",c:5},{n:"以西結書",abbr:"結",c:48},{n:"但以理書",abbr:"但",c:12},{n:"何西阿書",abbr:"何",c:14},{n:"約珥書",abbr:"珥",c:3},{n:"阿摩司書",abbr:"摩",c:9},{n:"俄巴底亞書",abbr:"俄",c:1},{n:"約拿書",abbr:"拿",c:4},{n:"彌迦書",abbr:"彌",c:7},{n:"那鴻書",abbr:"鴻",c:3},{n:"哈巴谷書",abbr:"哈",c:3},{n:"西番雅書",abbr:"番",c:3},{n:"哈該書",abbr:"該",c:2},{n:"撒迦利亞書",abbr:"亞",c:14},{n:"瑪拉基書",abbr:"瑪",c:4}],
+            new: [{n:"馬太福音",abbr:"太",c:28},{n:"馬可福音",abbr:"可",c:16},{n:"路加福音",abbr:"路",c:24},{n:"約翰福音",abbr:"約",c:21},{n:"使徒行傳",abbr:"徒",c:28},{n:"羅馬書",abbr:"羅",c:16},{n:"哥林多前書",abbr:"林前",c:16},{n:"哥林多後書",abbr:"林後",c:13},{n:"加拉太書",abbr:"加",c:6},{n:"以弗所書",abbr:"弗",c:6},{n:"腓立比書",abbr:"腓",c:4},{n:"歌羅西書",abbr:"西",c:4},{n:"帖撒羅尼迦前書",abbr:"帖前",c:5},{n:"帖撒羅尼迦後書",abbr:"帖後",c:3},{n:"提摩太前書",abbr:"提前",c:6},{n:"提摩太後書",abbr:"提後",c:4},{n:"提多書",abbr:"多",c:3},{n:"腓利門書",abbr:"門",c:1},{n:"希伯來書",abbr:"來",c:13},{n:"雅各書",abbr:"雅",c:5},{n:"彼得前書",abbr:"彼前",c:5},{n:"彼得後書",abbr:"彼後",c:3},{n:"約翰一書",abbr:"約一",c:5},{n:"約翰二書",abbr:"約二",c:1},{n:"約翰三書",abbr:"約三",c:1},{n:"猶大書",abbr:"猶",c:1},{n:"啟示錄",abbr:"啟",c:22}]
+        };
+
+        const planTracks = [
+            {t: "舊約", books: bibleBooks.old},
+            {t: "新約", books: bibleBooks.new},
+            {t: "詩篇", books: [{n:"詩篇",abbr:"詩",c:150}]},
+            {t: "箴言", books: [{n:"箴言",abbr:"箴",c:31}]}
+        ];
+
+        const bookMap = {};
+        [...bibleBooks.old, ...bibleBooks.new].forEach(b => {
+            bookMap[b.abbr] = b.n;
+            bookMap[b.n] = b.n;
+            bookMap[b.n.replace("書","")] = b.n;
+        });
+
+        const mockVerses = {
+            "創世記": {1: {1: "起初，神創造天地。", 2: "地是空虛混沌，淵面黑暗；神的靈運行在水面上。"}},
+            "馬太福音": {1: {1: "亞伯拉罕的後裔，大衛的子孫，耶穌基督的家譜。"}},
+            "詩篇": {1: {1: "不從惡人的計謀，不站罪人的道路。"}},
+            "箴言": {1: {7: "敬畏耶和華是知識的開端；愚妄人藐視智慧和訓誨。"}}
+        };
+
+        // --- 核心功能 ---
+        async function initApp() {
+            els = {
+                viewHome: document.getElementById('view-home'),
+                viewWorkspace: document.getElementById('view-workspace'),
+                headerTitle: document.getElementById('header-main-title'),
+                inlineSearch: document.getElementById('inline-search'),
+                calendarGrid: document.getElementById('calendar-grid'),
+                streakCount: document.getElementById('streak-count'),
+                datePicker: document.getElementById('date-picker'),
+                appTitle: document.getElementById('app-title')
+            };
+
+            const now = new Date();
+            const todayKey = now.toISOString().split('T')[0];
+            window.handleDateChange(todayKey);
+            
+            // 時鐘
+            setInterval(() => {
+                document.getElementById('clock-display').innerText = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute:'2-digit'});
+            }, 1000);
+
+            try {
+                if (typeof window.initSqlJs === 'function') {
+                    SQL = await window.initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${f}` });
+                    const res = await fetch(REMOTE_DB_URL);
+                    if (!res.ok) throw new Error("DB Fail");
+                    const buffer = await res.arrayBuffer();
+                    sqlDb = new SQL.Database(new Uint8Array(buffer));
+                    sqlDbLoaded = true;
+                    window.detectTableStructure();
+                }
+            } catch(e) { console.warn("離線模式"); }
+
+            window.renderCalendar();
+            window.calculateStreak();
+        }
+
+        window.detectTableStructure = function() {
+            if(!sqlDb) return;
+            try {
+                const tables = sqlDb.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                if(tables[0] && tables[0].values.length > 0) {
+                    const tableNames = tables[0].values.flat();
+                    if (tableNames.includes('verses')) {
+                        dbTable = 'verses';
+                    } else if (tableNames.includes('bible')) {
+                        dbTable = 'bible';
+                    } else {
+                        // 備案: 使用第一個可用的資料表
+                        dbTable = tableNames[0];
+                    }
+                }
+                
+                // 偵測欄位
+                const cols = sqlDb.exec(`PRAGMA table_info(${dbTable})`);
+                if(cols.length > 0) {
+                    const cn = cols[0].values.map(r => r[1]);
+                    if(cn.includes('content')) dbCols.text = 'content';
+                    else if(cn.includes('scripture')) dbCols.text = 'scripture';
+                    else if(cn.includes('text')) dbCols.text = 'text'; 
+                    
+                    if(cn.includes('book_name')) dbCols.book = 'book_name';
+                    else if(cn.includes('book')) dbCols.book = 'book'; 
+                    
+                    if(cn.includes('chapter_number')) dbCols.chapter = 'chapter_number';
+                    else if(cn.includes('chapter')) dbCols.chapter = 'chapter';
+                    
+                    if(cn.includes('verse_number')) dbCols.verse = 'verse_number';
+                    else if(cn.includes('verse')) dbCols.verse = 'verse';
+                }
+            } catch(e) {
+                console.error("資料表偵測錯誤:", e);
+            }
+        }
+
+        window.switchMode = function(m) {
+            currentMode = m;
+            document.getElementById('view-home').classList.toggle('hidden', m !== 'home');
+            document.getElementById('view-workspace').classList.toggle('hidden', m === 'home');
+            
+            // 取得元件
+            const readerSec = document.getElementById('section-reader');
+            const journalSec = document.getElementById('section-journal');
+            const tabReader = document.getElementById('tab-reader');
+            const tabJournal = document.getElementById('tab-journal'); // Add this
+
+            // --- 步驟 1: 重置為預設雙欄模式 ---
+            // 閱讀器：預設在桌面佔一半，有框線，背景白
+            readerSec.className = "w-full md:w-1/2 flex flex-col h-full border-2 border-[#808080] border-r-white border-b-white p-1 bg-white relative";
+            // 筆記區：預設在桌面佔一半，手機隱藏，背景灰
+            journalSec.className = "w-full md:w-1/2 flex flex-col h-full border-2 border-[#808080] border-r-white border-b-white p-1 bg-[#C0C0C0] relative hidden md:flex";
+            
+            // 顯示閱讀器
+            readerSec.classList.remove('hidden');
+            readerSec.classList.add('flex');
+
+            // 分頁標籤：顯示
+            tabReader.style.display = "block";
+            tabJournal.style.display = "block"; // Add this
+
+            // 確保工具列顯示
+            document.getElementById('devotion-tabs').classList.add('hidden');
+            
+            // 重置 Tab 狀態 (預設)
+            const isJournalMode = m.startsWith('journal-');
+            document.getElementById('tab-reader').classList.toggle('active', !isJournalMode);
+            document.getElementById('tab-journal').classList.toggle('active', isJournalMode);
+            
+            // 先隱藏所有欄位
+            ['journal-devotion-fields', 'journal-prayer-fields', 'journal-gratitude-fields', 'journal-mood-fields']
+                .forEach(id => document.getElementById(id).classList.add('hidden'));
+
+            let title = "拾取嗎哪.exe";
+
+            if (m === 'devotion') {
+                document.getElementById('devotion-tabs').classList.remove('hidden');
+                document.getElementById('journal-devotion-fields').classList.remove('hidden');
+                title = "每日靈修.exe";
+                window.updateDevotionUI();
+                window.switchWorkspaceTab('reader'); 
+            } else if (m === 'bible') {
+                title = "聖經.exe";
+                window.renderMainBooks('old');
+                window.goBackToMainBooks();
+                
+                // 修改：聖經模式隱藏筆記，全螢幕閱讀
+                journalSec.classList.add('hidden');
+                journalSec.classList.remove('flex');
+                readerSec.className = "w-full flex flex-col h-full border-2 border-[#808080] border-r-white border-b-white p-1 bg-white relative";
+                
+                tabJournal.style.display = "none";
+                tabReader.classList.add('active');
+                
+            } else if (isJournalMode) {
+                // --- 純筆記模式 (隱藏閱讀器) ---
+                // 1. 隱藏閱讀器
+                readerSec.classList.add('hidden');
+                readerSec.classList.remove('flex');
+                
+                // 2. 展開筆記區為全寬
+                journalSec.className = "w-full flex flex-col h-full border-2 border-[#808080] border-r-white border-b-white p-1 bg-[#C0C0C0] relative";
+                
+                // 3. 隱藏閱讀標籤
+                tabReader.style.display = "none";
+                document.getElementById('tab-journal').classList.add('active');
+
+                // 4. 顯示對應欄位與標題
+                if (m === 'journal-mood') {
+                    title = "心情札記.bmp";
+                    document.getElementById('journal-mood-fields').classList.remove('hidden');
+                } else if (m === 'journal-prayer') {
+                    title = "禱告事項.txt";
+                    document.getElementById('journal-prayer-fields').classList.remove('hidden');
+                } else if (m === 'journal-gratitude') {
+                    title = "感恩日記.log";
+                    document.getElementById('journal-gratitude-fields').classList.remove('hidden');
+                }
+            }
+            
+            els.appTitle.innerText = title;
+        }
+
+        window.fetchBibleRef = async function(refInput) {
+            const ref = refInput ? refInput.trim() : "";
+            if(!ref) return;
+            
+            // UI
+            document.getElementById('view-bible-books').classList.add('hidden');
+            document.getElementById('view-bible-chapters').classList.add('hidden');
+            const textView = document.getElementById('view-bible-text');
+            textView.classList.remove('hidden');
+            document.getElementById('btn-header-back').classList.remove('hidden');
+            document.getElementById('btn-copy-verses').classList.remove('hidden');
+            
+            textView.innerHTML = "載入中...";
+
+            const match = ref.match(/^([\u4e00-\u9fa5]+|[a-zA-Z]+)\s*(\d+)(?::(\d+)(?:-(\d+))?)?$/);
+            const bookKey = match ? match[1] : null;
+            
+            let html = "";
+
+            if (sqlDbLoaded) {
+                 try {
+                     if (match && (bookMap[bookKey] || bookMap[bookKey.replace("書","")])) {
+                        const book = bookMap[bookKey] || bookKey;
+                        const ch = parseInt(match[2]);
+                        const res = sqlDb.exec(`SELECT ${dbCols.verse}, ${dbCols.text} FROM ${dbTable} WHERE ${dbCols.book} = ? AND ${dbCols.chapter} = ?`, [book, ch]);
+                        if(res.length){
+                             html = res[0].values.map(v => `<div class="win95-list-item" onclick="this.classList.toggle('selected'); window.updateCopyButton()"><span class="font-bold mr-2 text-blue-800">[${v[0]}]</span>${v[1]}</div>`).join('');
+                             document.getElementById('header-main-title').innerText = `${book} ${ch}`;
+                        }
+                     } else {
+                         // 搜尋
+                         const res = sqlDb.exec(`SELECT ${dbCols.book}, ${dbCols.chapter}, ${dbCols.verse}, ${dbCols.text} FROM ${dbTable} WHERE ${dbCols.text} LIKE ? LIMIT 20`, [`%${ref}%`]);
+                         if(res.length) {
+                             html = res[0].values.map(v => `<div class="win95-list-item" onclick="this.classList.toggle('selected'); window.updateCopyButton()"><span class="font-bold text-blue-800">${v[0]} ${v[1]}:${v[2]}</span> ${v[3]}</div>`).join('');
+                             document.getElementById('header-main-title').innerText = `搜尋: ${ref}`;
+                         }
+                     }
+                 } catch (err) {
+                     console.error("SQL 執行錯誤:", err);
+                     html = `<div class='p-4 text-center text-red-600'>系統錯誤: 資料庫查詢失敗。<br><small>${err.message}</small></div>`;
+                 }
+            }
+
+            // 備案
+            if (!html && match && mockVerses[bookKey]) {
+                const book = bookKey, ch = parseInt(match[2]);
+                const data = mockVerses[book][ch];
+                if(data) html = Object.keys(data).map(k => `<div class="win95-list-item" onclick="this.classList.toggle('selected')"><span class="font-bold mr-2">[${k}]</span>${data[k]}</div>`).join('');
+            }
+
+            textView.innerHTML = html || "<div class='p-4 text-center'>找不到資料。請檢查連線。</div>";
+        }
+
+        window.updateDevotionUI = function() {
+            const start = new Date(calendarDate.getFullYear(), 0, 0);
+            const diff = calendarDate - start;
+            const dayOfYear = Math.floor(diff / 86400000);
+            
+            let progressTexts = [];
+            const container = document.getElementById('devotion-tabs');
+            
+            container.innerHTML = planTracks.map((track, idx) => {
+                const totalChapters = track.books.reduce((a,b)=>a+b.c, 0);
+                const chapterIdx = Math.floor((dayOfYear % totalChapters)) || 1;
+                let cnt = 0, tb = track.books[0], tc = 1;
+                for(let b of track.books) {
+                    if (cnt + b.c >= chapterIdx) { tb = b; tc = chapterIdx - cnt; break; }
+                    cnt += b.c;
+                }
+                const ref = `${tb.abbr} ${tc}`;
+                progressTexts.push(ref);
+                return `<button class="win95-btn px-2 py-0 text-xs whitespace-nowrap ${idx===0?'font-bold bg-white':''}" onclick="window.fetchBibleRef('${ref}')">${track.t}: ${ref}</button>`;
+            }).join('');
+            
+            const pf = document.getElementById('note-devotion-progress');
+            if(pf) pf.value = progressTexts.join(' / ');
+            
+            // 自動載入第一個
+            window.fetchBibleRef(progressTexts[0]);
+        }
+
+        window.handleDateChange = function(val) {
+            calendarDate = new Date(val);
+            if(els.datePicker) els.datePicker.value = val;
+            
+            const daySeed = val.split('-').reduce((a,b)=>a+parseInt(b), 0);
+            const m = mannaVerses[daySeed % mannaVerses.length];
+            document.getElementById('manna-text').innerText = m.t;
+            document.getElementById('manna-ref').innerText = m.r;
+
+            // 載入筆記
+             const fields = ['note-rhema', 'note-reflection', 'note-application', 'note-prayer-devotion','note-topic', 'note-content', 'note-thanks', 'note-grace', 'note-mood-event', 'note-mood-tags', 'note-mood-lie', 'note-mood-god-view', 'note-mood-prayer'];
+             fields.forEach(f => {
+                 const el = document.getElementById(f);
+                 if(el) {
+                     el.value = localStorage.getItem(`${val}-${f}`) || "";
+                     el.oninput = () => { localStorage.setItem(`${val}-${f}`, el.value); window.renderCalendar(); };
+                 }
+             });
+             // 注意：如果是心情札記模式，不需要重新觸發 switchMode，只更新 UI 資料即可
+             if(currentMode === 'devotion') window.updateDevotionUI();
+             window.renderCalendar();
+        }
+
+        window.renderCalendar = function() {
+            const y = calendarDate.getFullYear(), m = calendarDate.getMonth();
+            document.getElementById('calendar-month-label').innerText = `${y}-${String(m+1).padStart(2,'0')}`;
+            const grid = els.calendarGrid;
+            grid.innerHTML = "";
+            const startDay = new Date(y, m, 1).getDay();
+            const totalDays = new Date(y, m + 1, 0).getDate();
+            
+            for(let i=0; i<startDay; i++) grid.appendChild(document.createElement('div'));
+            for(let i=1; i<=totalDays; i++) {
+                const d = document.createElement('div');
+                const key = `${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                d.className = "calendar-cell"; d.innerText = i;
+                if(key === els.datePicker.value) d.classList.add('selected');
+                const hasNote = ['note-rhema', 'note-content', 'note-thanks', 'note-mood-event'].some(f => localStorage.getItem(`${key}-${f}`));
+                if(hasNote) d.classList.add('has-entry');
+                
+                // 檢查是否為今天
+                const today = new Date().toISOString().split('T')[0];
+                if(key === today) d.classList.add('today');
+
+                d.onclick = () => window.handleDateChange(key);
+                grid.appendChild(d);
+            }
+        }
+
+        window.switchWorkspaceTab = function(t) {
+            // 手機版邏輯: 切換面板可見性
+            // 桌面版邏輯: 兩者通常都可見，但為了小螢幕或焦點，仍嚴格遵循分頁邏輯
+            const reader = document.getElementById('section-reader');
+            const journal = document.getElementById('section-journal');
+            const tabR = document.getElementById('tab-reader');
+            const tabJ = document.getElementById('tab-journal');
+
+            if (t === 'reader') {
+                reader.classList.remove('hidden');
+                // 在手機版隱藏筆記
+                if (window.innerWidth < 768) journal.classList.add('hidden');
+                
+                tabR.classList.add('active'); tabJ.classList.remove('active');
+            } else {
+                journal.classList.remove('hidden');
+                journal.classList.add('flex'); // 確保 flex 顯示
+                // 在手機版隱藏閱讀器
+                if (window.innerWidth < 768) reader.classList.add('hidden');
+                
+                tabJ.classList.add('active'); tabR.classList.remove('active');
+            }
+        }
+        
+        // 導航與輔助功能
+        window.renderMainBooks = function(t) {
+            document.getElementById('view-bible-books').classList.remove('hidden');
+            document.getElementById('view-bible-chapters').classList.add('hidden');
+            document.getElementById('view-bible-text').classList.add('hidden');
+            document.getElementById('btn-header-back').classList.add('hidden');
+            
+            document.getElementById('main-book-list').innerHTML = bibleBooks[t].map(b => 
+                `<button class="win95-btn text-xs text-left" onclick='window.showMainChapters(${JSON.stringify(b)})'>${b.n}</button>`
+            ).join('');
+        }
+        
+        window.showMainChapters = function(b) {
+            document.getElementById('view-bible-books').classList.add('hidden');
+            document.getElementById('view-bible-chapters').classList.remove('hidden');
+            document.getElementById('btn-header-back').classList.remove('hidden');
+            document.getElementById('main-chapter-title').innerText = b.n;
+            document.getElementById('main-chapter-grid').innerHTML = Array.from({length:b.c}, (_,i)=>
+                `<button class="win95-btn text-xs font-bold w-full" onclick="window.fetchBibleRef('${b.abbr}${i+1}')">${i+1}</button>`
+            ).join('');
+        }
+
+        window.goBackToMainBooks = function() {
+            if (!document.getElementById('view-bible-text').classList.contains('hidden')) {
+                document.getElementById('view-bible-text').classList.add('hidden');
+                document.getElementById('view-bible-chapters').classList.remove('hidden');
+            } else {
+                document.getElementById('view-bible-chapters').classList.add('hidden');
+                document.getElementById('view-bible-books').classList.remove('hidden');
+                document.getElementById('btn-header-back').classList.add('hidden');
+            }
+        }
+
+        window.goHome = function() { window.switchMode('home'); }
+        window.openExportModal = function() { document.getElementById('export-modal').classList.remove('hidden'); }
+        window.closeExportModal = function() { document.getElementById('export-modal').classList.add('hidden'); }
+        window.selectMood = function(el, m) { 
+            document.getElementById('note-mood').value = m; 
+            document.querySelectorAll('.mood-sticker').forEach(s=>s.classList.remove('active')); 
+            el.classList.add('active'); 
+        }
+        window.changeCalendarMonth = function(n) { calendarDate.setMonth(calendarDate.getMonth()+n); window.renderCalendar(); }
+        window.performSearch = function() { window.fetchBibleRef(els.inlineSearch.value); }
+        window.updateCopyButton = function() { 
+            const n = document.querySelectorAll('.win95-list-item.selected').length;
+            document.getElementById('btn-copy-verses').innerText = n > 0 ? `複製 (${n})` : "複製經文";
+        }
+        window.copyDevotionProgress = function() { copyToClipboard(document.getElementById('note-devotion-progress').value); }
+        window.copySelectedVerses = function() {
+            const txt = Array.from(document.querySelectorAll('.win95-list-item.selected')).map(el=>el.innerText).join('\n');
+            if(txt) copyToClipboard(txt);
+        }
+        
+        function copyToClipboard(text) {
+            const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t);
+            alert("已複製到剪貼簿！");
+        }
+
+        window.backupData = function() {
+            const data = {};
+            for(let i=0; i<localStorage.length; i++){
+                const k = localStorage.key(i);
+                if(k.includes('note-')) data[k] = localStorage.getItem(k);
+            }
+            const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `manna-95-backup-${new Date().toISOString().split('T')[0]}.json`; a.click();
+        }
+
+        window.restoreData = function(input) {
+            const r = new FileReader();
+            r.onload = e => {
+                const data = JSON.parse(e.target.result);
+                Object.keys(data).forEach(k => localStorage.setItem(k, data[k]));
+                location.reload();
+            }
+            r.readAsText(input.files[0]);
+        }
+
+        window.calculateStreak = function() {
+            let s = 0, d = new Date();
+            
+            const kToday = d.toISOString().split('T')[0];
+            const hasToday = ['note-rhema', 'note-content', 'note-thanks', 'note-mood-event'].some(f => localStorage.getItem(`${kToday}-${f}`));
+            
+            if (!hasToday) {
+                d.setDate(d.getDate() - 1); // 從昨天開始算
+            }
+            
+            while(true) {
+                const k = d.toISOString().split('T')[0];
+                const hasNote = ['note-rhema', 'note-content', 'note-thanks', 'note-mood-event'].some(f => localStorage.getItem(`${k}-${f}`));
+                if(hasNote) {
+                    s++;
+                    d.setDate(d.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+            
+            if (els.streakCount) els.streakCount.innerText = s;
+        }
+        
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
